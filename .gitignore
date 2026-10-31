@@ -1,0 +1,107 @@
+# Provider plugins, modules and backend metadata downloaded by `terraform init`
+.terraform/
+.terragrunt-cache/
+
+# Local state, state backups, per-workspace state and lock info
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+terraform.tfstate.d/
+.terraform.tfstate.lock.info
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Saved plan files (they embed variable values, including secrets)
+*.out
+tfplan
+*.tfplan
+*.tfplan.json
+
+# Override files (local, machine-specific changes)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI configuration (may hold registry and HCP Terraform credentials)
+.terraformrc
+terraform.rc
+
+# Variable files, including *.auto.tfvars and copies such as terraform.tfvars.bak
+*.tfvars
+*.tfvars.json
+*.tfvars.*
+!*.tfvars.example
+
+# SSH key pairs and other private key material
+*.pem
+*.pub
+*.key
+*.ppk
+*.p12
+*.pfx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Ansible Vault password files
+.vault_pass*
+.vault-pass*
+.vault_password*
+
+# Retry files from failed runs
+*.retry
+
+# Local Ansible directory (pinned known_hosts, temp files, local collections)
+.ansible/
+
+# Log files written via log_path
+ansible*.log
+
+# ansible-lint and collection caches
+.cache/
+
+# Python artifacts from custom modules/plugins and Ansible virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+*.log
+*.tmp
+*.bak
+*.orig
+
+# VS Code
+.vscode/
+.history/
+
+# JetBrains (IntelliJ, PyCharm, GoLand)
+.idea/
+*.iml
+
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+.directory
