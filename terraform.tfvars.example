@@ -1,0 +1,10 @@
+do_token         = "dop_v1_34..."
+image            = "ubuntu-22-04-x64"
+name             = "dev"
+region           = "MKC1"
+size             = "s-4vcpu-8gb-80gb"
+tags             = ["terraform"]
+ssh_keys         = ["~/.ssh/key.pub"]
+# ssh_keys = ["7b:64:d1:f..."]
+ssh_private_keys = "~/.ssh/key"
+allowed_source_cidrs = ["186.199.215.12/32"]
