@@ -1,0 +1,12 @@
+---
+# For manual runs, export LOCALSTACK_DROPLET_IP yourself (see README.md).
+all:
+  children:
+    localstack:
+      hosts:
+        localstack_droplet:
+          ansible_host: "{{ lookup('ansible.builtin.env', 'LOCALSTACK_DROPLET_IP') }}"
+      vars:
+        ansible_ssh_common_args: >-
+          -o IdentitiesOnly=yes
+          -o StrictHostKeyChecking=accept-new
