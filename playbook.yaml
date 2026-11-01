@@ -1,0 +1,147 @@
+---
+- name: Configure Droplet and Install LocalStack
+  hosts: localstack
+  become: yes
+  # Disable initial fact gathering so Ansible doesn't immediately fail if SSH isn't up yet
+  gather_facts: false
+  any_errors_fatal: true
+  vars_files:
+    - vault.yaml
+  vars:
+    localstack_data_dir: /opt/localstack
+    docker_gpg_url: https://download.docker.com/linux/ubuntu/gpg
+    docker_gpg_key_path: /etc/apt/keyrings/docker.asc
+    docker_gpg_fingerprint: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+
+  tasks:
+    - name: Wait for SSH to become available
+      wait_for_connection:
+        delay: 5
+        timeout: 300
+
+    - name: Gather system facts
+      setup:
+
+    # - name: Update and upgrade all packages to latest version
+    #   ansible.builtin.apt:
+    #     state: latest
+    #     upgrade: dist
+    #     update_cache: true
+    #     cache_valid_time: 3600
+    - name: Update apt cache and upgrade system packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+
+    - name: Install prerequisite packages
+      ansible.builtin.apt:
+        pkg:
+          - curl
+          - gnupg
+          - lsb-release
+          - python3-docker
+          - python3-pip
+          - python3-setuptools
+          - ca-certificates
+          - apt-transport-https
+          - software-properties-common
+        state: present
+
+    - name: Download Docker's official GPG key
+      ansible.builtin.get_url:
+        url: "{{ docker_gpg_url }}"
+        dest: "{{ docker_gpg_key_path }}"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Read the Docker GPG key fingerprint
+      ansible.builtin.command:
+        cmd: gpg --batch --show-keys --with-colons --with-fingerprint {{ docker_gpg_key_path }}
+      register: docker_gpg_key
+      changed_when: false
+
+    - name: Verify the Docker GPG key fingerprint
+      ansible.builtin.assert:
+        that:
+          - docker_gpg_fingerprint in docker_gpg_key.stdout
+        fail_msg: Docker GPG key fingerprint mismatch; refusing to trust the repository.
+        quiet: true
+
+    - name: Add Docker repository
+      shell: |
+        echo "deb [arch=$(dpkg --print-architecture) signed-by={{ docker_gpg_key_path }}] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
+    
+    - name: Install Docker and Docker Compose plugin
+      apt:
+        update_cache: yes
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Ensure Docker service is running and enabled
+      # ansible.builtin.systemd_service:
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Create LocalStack data directory
+      ansible.builtin.file:
+        path: "{{ localstack_data_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+        
+    - name: Create volume directory for LocalStack
+      ansible.builtin.file:
+        path: "{{ localstack_data_dir }}/volume"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      
+    - name: Create .env file for Docker Compose
+      ansible.builtin.copy:
+        dest: "{{ localstack_data_dir }}/.env"
+        mode: "0600" # Restrict read access to root only
+        content: |
+          LOCALSTACK_AUTH_TOKEN={{ vault_localstack_auth_token }}
+          LOCALSTACK_VOLUME_DIR={{ localstack_data_dir }}/volume
+          DEBUG=0
+          LOCALSTACK_DOCKER_NAME=localstack-main
+          LOCALSTACK_HOST=localhost.localstack.cloud:4566
+
+    - name: Generate docker-compose.yaml for LocalStack
+      copy:
+        dest: /opt/localstack/docker-compose.yaml
+        content: |
+          name: localstack
+          services:
+            localstack:
+              container_name: "${LOCALSTACK_DOCKER_NAME:-localstack-main}"
+              image: localstack/localstack:2026
+              restart: unless-stopped
+              ports:
+                - "0.0.0.0:4566:4566"            # LocalStack Gateway mapped to public IP
+                - "0.0.0.0:4510-4559:4510-4559"  # External services port range
+              environment:
+                - DEBUG=${DEBUG:-0}
+                - DOCKER_HOST=unix:///var/run/docker.sock
+                - LOCALSTACK_AUTH_TOKEN="${LOCALSTACK_AUTH_TOKEN:?LOCALSTACK_AUTH_TOKEN must be set in .env}"
+                - LOCALSTACK_HOST="${LOCALSTACK_HOST:-localhost.localstack.cloud:4566}"
+                - SQS_ENDPOINT_STRATEGY=path
+              volumes:
+                - "${LOCALSTACK_VOLUME_DIR:-./volume}:/var/lib/localstack"
+                - "/var/run/docker.sock:/var/run/docker.sock"
+        
+    - name: Start LocalStack via Docker Compose
+      command: docker compose --env-file .env up -d
+      args:
+        chdir: "{{ localstack_data_dir }}"
