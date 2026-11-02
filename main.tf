@@ -10,9 +10,9 @@ terraform {
 }
 
 # Configure the DigitalOcean Provider
-# provider "digitalocean" {
-#   token = var.do_token
-# }
+provider "digitalocean" {
+  token = var.do_token
+}
 
 locals {
   localstack_port  = 4566
